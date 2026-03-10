@@ -1,0 +1,1454 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MediFlow — Medical AI Pipeline</title>
+    <style>
+      /* ── Reset & Base ───────────────────────────────── */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      :root {
+        --blue: #1a6fc4;
+        --blue-d: #145ba0;
+        --blue-l: #e8f1fb;
+        --red: #d9363e;
+        --red-l: #fdecea;
+        --green: #1e8a47;
+        --green-l: #e6f4ec;
+        --amber: #c77700;
+        --amber-l: #fff6e0;
+        --gray: #64748b;
+        --gray-l: #f1f5f9;
+        --border: #e2e8f0;
+        --white: #ffffff;
+        --text: #1e293b;
+        --shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        --radius: 12px;
+      }
+      body {
+        font-family: "Segoe UI", system-ui, sans-serif;
+        background: #f0f4f8;
+        color: var(--text);
+        min-height: 100vh;
+      }
+
+      /* ── Login ──────────────────────────────────────── */
+      #login-screen {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #1a3a5c 0%, #1a6fc4 100%);
+      }
+      .login-card {
+        background: var(--white);
+        border-radius: var(--radius);
+        padding: 48px 40px;
+        width: 100%;
+        max-width: 400px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+      }
+      .login-logo {
+        text-align: center;
+        margin-bottom: 32px;
+      }
+      .login-logo .logo-icon {
+        font-size: 48px;
+      }
+      .login-logo h1 {
+        font-size: 26px;
+        font-weight: 700;
+        color: var(--blue);
+        margin-top: 8px;
+      }
+      .login-logo p {
+        color: var(--gray);
+        font-size: 13px;
+        margin-top: 4px;
+      }
+      .form-group {
+        margin-bottom: 18px;
+      }
+      .form-group label {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--gray);
+        margin-bottom: 6px;
+      }
+      .form-group input {
+        width: 100%;
+        padding: 11px 14px;
+        border: 1.5px solid var(--border);
+        border-radius: 8px;
+        font-size: 14px;
+        transition: border 0.2s;
+      }
+      .form-group input:focus {
+        outline: none;
+        border-color: var(--blue);
+      }
+      #login-error {
+        color: var(--red);
+        font-size: 13px;
+        margin-bottom: 12px;
+        display: none;
+      }
+      .btn-primary {
+        width: 100%;
+        padding: 12px;
+        background: var(--blue);
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+      .btn-primary:hover {
+        background: var(--blue-d);
+      }
+      .btn-primary:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+
+      /* ── App Shell ──────────────────────────────────── */
+      #app {
+        display: none;
+        flex-direction: column;
+        min-height: 100vh;
+      }
+
+      /* Topbar */
+      .topbar {
+        background: var(--blue);
+        color: #fff;
+        padding: 0 28px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        position: sticky;
+        top: 0;
+        z-index: 100;
+      }
+      .topbar-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 20px;
+        font-weight: 700;
+      }
+      .topbar-brand span.icon {
+        font-size: 24px;
+      }
+      .topbar-right {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .topbar-user {
+        font-size: 13px;
+        opacity: 0.85;
+      }
+      .btn-logout {
+        padding: 6px 14px;
+        background: rgba(255, 255, 255, 0.18);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 6px;
+        color: #fff;
+        font-size: 13px;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+      .btn-logout:hover {
+        background: rgba(255, 255, 255, 0.28);
+      }
+
+      /* Nav Tabs */
+      .nav-tabs {
+        background: var(--white);
+        border-bottom: 2px solid var(--border);
+        display: flex;
+        gap: 0;
+        padding: 0 28px;
+      }
+      .nav-tab {
+        padding: 14px 20px;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--gray);
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+        margin-bottom: -2px;
+        transition:
+          color 0.2s,
+          border-color 0.2s;
+      }
+      .nav-tab:hover {
+        color: var(--blue);
+      }
+      .nav-tab.active {
+        color: var(--blue);
+        border-bottom-color: var(--blue);
+        font-weight: 600;
+      }
+
+      /* Content */
+      .content {
+        padding: 28px;
+        flex: 1;
+        max-width: 1300px;
+        width: 100%;
+        margin: 0 auto;
+      }
+
+      /* Tab panels */
+      .tab-panel {
+        display: none;
+      }
+      .tab-panel.active {
+        display: block;
+      }
+
+      /* ── Stats Cards ────────────────────────────────── */
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 16px;
+        margin-bottom: 28px;
+      }
+      .stat-card {
+        background: var(--white);
+        border-radius: var(--radius);
+        padding: 20px 24px;
+        box-shadow: var(--shadow);
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .stat-icon {
+        font-size: 32px;
+        line-height: 1;
+      }
+      .stat-label {
+        font-size: 12px;
+        color: var(--gray);
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+      .stat-value {
+        font-size: 28px;
+        font-weight: 700;
+        color: var(--text);
+      }
+      .stat-card.critical {
+        background: var(--red-l);
+      }
+      .stat-card.critical .stat-value {
+        color: var(--red);
+      }
+      .stat-card.normal {
+        background: var(--green-l);
+      }
+      .stat-card.normal .stat-value {
+        color: var(--green);
+      }
+
+      /* ── Upload Area ────────────────────────────────── */
+      .upload-card {
+        background: var(--white);
+        border-radius: var(--radius);
+        padding: 28px;
+        box-shadow: var(--shadow);
+        margin-bottom: 24px;
+      }
+      .upload-card h2 {
+        font-size: 17px;
+        font-weight: 700;
+        margin-bottom: 18px;
+        color: var(--text);
+      }
+      .drop-zone {
+        border: 2.5px dashed var(--blue);
+        border-radius: 10px;
+        padding: 48px 24px;
+        text-align: center;
+        cursor: pointer;
+        transition: background 0.2s;
+        background: var(--blue-l);
+      }
+      .drop-zone:hover,
+      .drop-zone.drag-over {
+        background: #d0e4f7;
+      }
+      .drop-zone .dz-icon {
+        font-size: 48px;
+        margin-bottom: 12px;
+      }
+      .drop-zone p {
+        color: var(--blue);
+        font-weight: 600;
+        font-size: 15px;
+      }
+      .drop-zone .dz-sub {
+        color: var(--gray);
+        font-size: 12px;
+        margin-top: 6px;
+      }
+      #file-input {
+        display: none;
+      }
+      .upload-info {
+        margin-top: 14px;
+        font-size: 13px;
+        color: var(--gray);
+      }
+      .upload-info span {
+        font-weight: 600;
+        color: var(--text);
+      }
+
+      /* Progress */
+      .progress-bar-wrap {
+        margin-top: 14px;
+        display: none;
+      }
+      .progress-bar-wrap p {
+        font-size: 13px;
+        color: var(--gray);
+        margin-bottom: 6px;
+      }
+      .progress-bar {
+        height: 8px;
+        background: var(--border);
+        border-radius: 99px;
+        overflow: hidden;
+      }
+      .progress-fill {
+        height: 100%;
+        background: var(--blue);
+        border-radius: 99px;
+        transition: width 0.3s;
+        width: 0;
+      }
+
+      /* ── Result Panel ────────────────────────────────── */
+      .result-panel {
+        background: var(--white);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        border-left: 4px solid var(--blue);
+        display: none;
+        overflow: hidden;
+      }
+      .result-panel.critical {
+        border-left-color: var(--red);
+      }
+      .result-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 22px;
+        background: var(--gray-l);
+        border-bottom: 1px solid var(--border);
+      }
+      .result-header h3 {
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .result-body {
+        padding: 22px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+      @media (max-width: 700px) {
+        .result-body {
+          grid-template-columns: 1fr;
+        }
+      }
+      .result-section h4 {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        color: var(--gray);
+        margin-bottom: 10px;
+      }
+      .kv-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .kv-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font-size: 13px;
+        border-bottom: 1px solid var(--gray-l);
+        padding-bottom: 5px;
+      }
+      .kv-key {
+        color: var(--gray);
+      }
+      .kv-val {
+        font-weight: 600;
+        color: var(--text);
+        max-width: 65%;
+        word-break: break-word;
+        text-align: right;
+      }
+      .badge {
+        display: inline-block;
+        padding: 2px 9px;
+        border-radius: 99px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+      }
+      .badge-critical {
+        background: var(--red-l);
+        color: var(--red);
+      }
+      .badge-normal {
+        background: var(--green-l);
+        color: var(--green);
+      }
+      .badge-blue {
+        background: var(--blue-l);
+        color: var(--blue);
+      }
+      .badge-amber {
+        background: var(--amber-l);
+        color: var(--amber);
+      }
+
+      /* Lab values table */
+      .lab-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      .lab-table th {
+        text-align: left;
+        padding: 7px 10px;
+        background: var(--gray-l);
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--gray);
+      }
+      .lab-table td {
+        padding: 7px 10px;
+        border-bottom: 1px solid var(--border);
+      }
+      .lab-table tr.flagged td {
+        background: var(--red-l);
+        color: var(--red);
+        font-weight: 600;
+      }
+
+      /* OCR text box */
+      .ocr-box {
+        background: var(--gray-l);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 12px;
+        font-size: 12px;
+        font-family: monospace;
+        max-height: 160px;
+        overflow-y: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+        color: var(--text);
+      }
+
+      /* ── Reports Table ───────────────────────────────── */
+      .table-card {
+        background: var(--white);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      .table-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 22px;
+        border-bottom: 1px solid var(--border);
+      }
+      .table-card-header h2 {
+        font-size: 16px;
+        font-weight: 700;
+      }
+      .btn-refresh {
+        padding: 7px 16px;
+        background: var(--blue-l);
+        color: var(--blue);
+        border: 1px solid var(--blue);
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+      .btn-refresh:hover {
+        background: var(--blue);
+        color: #fff;
+      }
+      .reports-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      .reports-table th {
+        text-align: left;
+        padding: 11px 14px;
+        background: var(--gray-l);
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--gray);
+        border-bottom: 1px solid var(--border);
+      }
+      .reports-table td {
+        padding: 11px 14px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: middle;
+      }
+      .reports-table tr:last-child td {
+        border-bottom: none;
+      }
+      .reports-table tr:hover td {
+        background: var(--gray-l);
+      }
+      .status-dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        margin-right: 6px;
+      }
+      .dot-critical {
+        background: var(--red);
+      }
+      .dot-routed {
+        background: var(--green);
+      }
+      .dot-other {
+        background: var(--amber);
+      }
+      .empty-state {
+        text-align: center;
+        padding: 48px;
+        color: var(--gray);
+        font-size: 14px;
+      }
+      .empty-state .empty-icon {
+        font-size: 40px;
+        margin-bottom: 10px;
+      }
+
+      /* ── Status Lookup ───────────────────────────────── */
+      .lookup-card {
+        background: var(--white);
+        border-radius: var(--radius);
+        padding: 28px;
+        box-shadow: var(--shadow);
+      }
+      .lookup-card h2 {
+        font-size: 17px;
+        font-weight: 700;
+        margin-bottom: 18px;
+      }
+      .lookup-row {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+      .lookup-row input {
+        flex: 1;
+        padding: 10px 14px;
+        border: 1.5px solid var(--border);
+        border-radius: 8px;
+        font-size: 14px;
+        font-family: monospace;
+      }
+      .lookup-row input:focus {
+        outline: none;
+        border-color: var(--blue);
+      }
+      .btn-lookup {
+        padding: 10px 22px;
+        background: var(--blue);
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .btn-lookup:hover {
+        background: var(--blue-d);
+      }
+
+      /* ── Toast ───────────────────────────────────────── */
+      .toast {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        padding: 13px 20px;
+        border-radius: 8px;
+        color: #fff;
+        font-size: 14px;
+        font-weight: 500;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        opacity: 0;
+        transform: translateY(12px);
+        transition: all 0.3s;
+        z-index: 999;
+        pointer-events: none;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      .toast.success {
+        background: var(--green);
+      }
+      .toast.error {
+        background: var(--red);
+      }
+      .toast.info {
+        background: var(--blue);
+      }
+
+      /* ── Dept Chart ──────────────────────────────────── */
+      .dept-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 8px;
+      }
+      .dept-chip {
+        background: var(--blue-l);
+        color: var(--blue);
+        border-radius: 99px;
+        padding: 5px 13px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      /* Scrollable content area */
+      .content-scroll {
+        flex: 1;
+        overflow-y: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ═══════════════════════════════════ LOGIN ═══════════════════════════════════ -->
+    <div id="login-screen">
+      <div class="login-card">
+        <div class="login-logo">
+          <div class="logo-icon">🏥</div>
+          <h1>MediFlow</h1>
+          <p>Intelligent Medical Report Pipeline</p>
+        </div>
+        <div id="login-error">❌ Invalid username or password.</div>
+        <div class="form-group">
+          <label>Username</label>
+          <input
+            type="text"
+            id="username"
+            placeholder="Enter username"
+            value="admin"
+          />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input
+            type="password"
+            id="password"
+            placeholder="Enter password"
+            value="mediflow123"
+          />
+        </div>
+        <button class="btn-primary" id="login-btn" onclick="login()">
+          Sign In
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════ APP ═════════════════════════════════════ -->
+    <div id="app">
+      <!-- Topbar -->
+      <div class="topbar">
+        <div class="topbar-brand">
+          <span class="icon">🏥</span>
+          MediFlow
+        </div>
+        <div class="topbar-right">
+          <span class="topbar-user" id="topbar-user"></span>
+          <button class="btn-logout" onclick="logout()">Sign Out</button>
+        </div>
+      </div>
+
+      <!-- Nav Tabs -->
+      <div class="nav-tabs">
+        <div class="nav-tab active" onclick="showTab('dashboard')">
+          📊 Dashboard
+        </div>
+        <div class="nav-tab" onclick="showTab('upload')">📤 Upload Report</div>
+        <div class="nav-tab" onclick="showTab('reports')">📋 All Reports</div>
+        <div class="nav-tab" onclick="showTab('flagged')">🚨 Critical</div>
+        <div class="nav-tab" onclick="showTab('lookup')">🔍 Job Status</div>
+      </div>
+
+      <div class="content-scroll">
+        <div class="content">
+          <!-- ── DASHBOARD ── -->
+          <div class="tab-panel active" id="tab-dashboard">
+            <div class="stats-grid" id="stats-grid">
+              <div class="stat-card">
+                <div class="stat-icon">📁</div>
+                <div>
+                  <div class="stat-label">Total Reports</div>
+                  <div class="stat-value" id="stat-total">—</div>
+                </div>
+              </div>
+              <div class="stat-card critical">
+                <div class="stat-icon">🚨</div>
+                <div>
+                  <div class="stat-label">Critical</div>
+                  <div class="stat-value" id="stat-critical">—</div>
+                </div>
+              </div>
+              <div class="stat-card normal">
+                <div class="stat-icon">✅</div>
+                <div>
+                  <div class="stat-label">Normal</div>
+                  <div class="stat-value" id="stat-normal">—</div>
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon">🏢</div>
+                <div>
+                  <div class="stat-label">Departments Active</div>
+                  <div class="stat-value" id="stat-depts">—</div>
+                </div>
+              </div>
+            </div>
+
+            <div
+              style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px"
+            >
+              <div class="table-card">
+                <div class="table-card-header"><h2>Reports by Type</h2></div>
+                <div style="padding: 18px" id="by-type-chart">—</div>
+              </div>
+              <div class="table-card">
+                <div class="table-card-header"><h2>By Department</h2></div>
+                <div style="padding: 18px" id="by-dept-chart">—</div>
+              </div>
+            </div>
+
+            <div style="margin-top: 20px" class="table-card">
+              <div class="table-card-header">
+                <h2>Recent Uploads</h2>
+                <button class="btn-refresh" onclick="loadDashboard()">
+                  ↻ Refresh
+                </button>
+              </div>
+              <table class="reports-table" id="recent-table">
+                <thead>
+                  <tr>
+                    <th>File</th>
+                    <th>Type</th>
+                    <th>Department</th>
+                    <th>Status</th>
+                    <th>Submitted</th>
+                  </tr>
+                </thead>
+                <tbody id="recent-tbody">
+                  <tr>
+                    <td colspan="5" class="empty-state">
+                      <div class="empty-icon">📭</div>
+                      No reports yet.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- ── UPLOAD ── -->
+          <div class="tab-panel" id="tab-upload">
+            <div class="upload-card">
+              <h2>📤 Upload Medical Report</h2>
+              <div
+                class="drop-zone"
+                id="drop-zone"
+                onclick="document.getElementById('file-input').click()"
+                ondragover="onDragOver(event)"
+                ondragleave="onDragLeave(event)"
+                ondrop="onDrop(event)"
+              >
+                <div class="dz-icon">📂</div>
+                <p>Click to select or drag & drop a file</p>
+                <div class="dz-sub">
+                  Supported: PDF, TXT, JPG, PNG, HL7, JSON, XML, CSV, DICOM
+                  (.dcm)
+                </div>
+              </div>
+              <input
+                type="file"
+                id="file-input"
+                onchange="onFileSelected(event)"
+                accept=".pdf,.txt,.doc,.docx,.jpg,.jpeg,.png,.dcm,.hl7,.json,.xml,.csv"
+              />
+              <div class="upload-info" id="upload-info" style="display: none">
+                Selected: <span id="selected-filename"></span> &nbsp;|&nbsp;
+                Size: <span id="selected-size"></span>
+              </div>
+              <div class="progress-bar-wrap" id="progress-wrap">
+                <p id="progress-label">Processing...</p>
+                <div class="progress-bar">
+                  <div class="progress-fill" id="progress-fill"></div>
+                </div>
+              </div>
+              <div style="margin-top: 16px; display: flex; gap: 10px">
+                <button
+                  class="btn-primary"
+                  style="max-width: 200px"
+                  id="upload-btn"
+                  onclick="uploadFile()"
+                  disabled
+                >
+                  🚀 Process Report
+                </button>
+                <button class="btn-refresh" onclick="resetUpload()">
+                  ✕ Clear
+                </button>
+              </div>
+            </div>
+
+            <!-- Result Panel -->
+            <div class="result-panel" id="result-panel">
+              <div class="result-header">
+                <h3 id="result-title">Result</h3>
+                <span class="badge" id="result-badge"></span>
+              </div>
+              <div class="result-body" id="result-body"></div>
+            </div>
+          </div>
+
+          <!-- ── ALL REPORTS ── -->
+          <div class="tab-panel" id="tab-reports">
+            <div class="table-card">
+              <div class="table-card-header">
+                <h2>📋 All Reports</h2>
+                <button class="btn-refresh" onclick="loadAllReports()">
+                  ↻ Refresh
+                </button>
+              </div>
+              <table class="reports-table">
+                <thead>
+                  <tr>
+                    <th>Job ID</th>
+                    <th>File</th>
+                    <th>Category</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Submitted</th>
+                  </tr>
+                </thead>
+                <tbody id="all-reports-tbody">
+                  <tr>
+                    <td colspan="6" class="empty-state">
+                      <div class="empty-icon">📭</div>
+                      No reports yet.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- ── FLAGGED ── -->
+          <div class="tab-panel" id="tab-flagged">
+            <div class="table-card">
+              <div class="table-card-header">
+                <h2>🚨 Critical Reports</h2>
+                <button class="btn-refresh" onclick="loadFlagged()">
+                  ↻ Refresh
+                </button>
+              </div>
+              <table class="reports-table">
+                <thead>
+                  <tr>
+                    <th>Job ID</th>
+                    <th>File</th>
+                    <th>Department</th>
+                    <th>Action</th>
+                    <th>Submitted</th>
+                  </tr>
+                </thead>
+                <tbody id="flagged-tbody">
+                  <tr>
+                    <td colspan="5" class="empty-state">
+                      <div class="empty-icon">✅</div>
+                      No critical reports.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- ── JOB LOOKUP ── -->
+          <div class="tab-panel" id="tab-lookup">
+            <div class="lookup-card">
+              <h2>🔍 Check Job Status</h2>
+              <div class="lookup-row">
+                <input
+                  type="text"
+                  id="lookup-id"
+                  placeholder="Paste Job ID here…"
+                />
+                <button class="btn-lookup" onclick="lookupJob()">Lookup</button>
+              </div>
+              <div id="lookup-result"></div>
+            </div>
+          </div>
+        </div>
+        <!-- /content -->
+      </div>
+      <!-- /content-scroll -->
+    </div>
+    <!-- /app -->
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+      // ══════════════════════════════════════════════════════════════
+      //  State
+      // ══════════════════════════════════════════════════════════════
+      let AUTH_HEADER = "";
+      let CURRENT_USER = "";
+      let selectedFile = null;
+
+      // ══════════════════════════════════════════════════════════════
+      //  Auth
+      // ══════════════════════════════════════════════════════════════
+      async function login() {
+        const u = document.getElementById("username").value.trim();
+        const p = document.getElementById("password").value.trim();
+        if (!u || !p) return;
+        const btn = document.getElementById("login-btn");
+        btn.disabled = true;
+        btn.textContent = "Signing in…";
+        const header = "Basic " + btoa(u + ":" + p);
+        try {
+          const r = await fetch("/reports/stats", {
+            headers: { Authorization: header },
+          });
+          if (r.status === 401) throw new Error("bad");
+          AUTH_HEADER = header;
+          CURRENT_USER = u;
+          document.getElementById("login-screen").style.display = "none";
+          document.getElementById("app").style.display = "flex";
+          document.getElementById("login-error").style.display = "none";
+          document.getElementById("topbar-user").textContent = "👤 " + u;
+          loadDashboard();
+        } catch {
+          document.getElementById("login-error").style.display = "block";
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Sign In";
+        }
+      }
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") login();
+      });
+
+      function logout() {
+        AUTH_HEADER = "";
+        CURRENT_USER = "";
+        document.getElementById("app").style.display = "none";
+        document.getElementById("login-screen").style.display = "flex";
+      }
+
+      // ══════════════════════════════════════════════════════════════
+      //  Tabs
+      // ══════════════════════════════════════════════════════════════
+      function showTab(name) {
+        document
+          .querySelectorAll(".tab-panel")
+          .forEach((p) => p.classList.remove("active"));
+        document
+          .querySelectorAll(".nav-tab")
+          .forEach((t) => t.classList.remove("active"));
+        document.getElementById("tab-" + name).classList.add("active");
+        [...document.querySelectorAll(".nav-tab")]
+          .find((t) =>
+            t.textContent
+              .toLowerCase()
+              .includes(
+                name === "dashboard"
+                  ? "📊"
+                  : name === "upload"
+                    ? "📤"
+                    : name === "reports"
+                      ? "📋"
+                      : name === "flagged"
+                        ? "🚨"
+                        : "🔍",
+              ),
+          )
+          ?.classList.add("active");
+        if (name === "reports") loadAllReports();
+        if (name === "flagged") loadFlagged();
+        if (name === "dashboard") loadDashboard();
+      }
+
+      // Fix tab detection
+      document.querySelectorAll(".nav-tab").forEach((t, i) => {
+        const names = ["dashboard", "upload", "reports", "flagged", "lookup"];
+        t.onclick = () => showTab(names[i]);
+      });
+
+      // ══════════════════════════════════════════════════════════════
+      //  API helpers
+      // ══════════════════════════════════════════════════════════════
+      async function api(path, opts = {}) {
+        opts.headers = { ...(opts.headers || {}), Authorization: AUTH_HEADER };
+        const r = await fetch(path, opts);
+        if (!r.ok) {
+          const j = await r.json().catch(() => ({}));
+          throw new Error(j.detail || r.statusText);
+        }
+        return r.json();
+      }
+
+      // ══════════════════════════════════════════════════════════════
+      //  Dashboard
+      // ══════════════════════════════════════════════════════════════
+      async function loadDashboard() {
+        try {
+          const s = await api("/reports/stats");
+          document.getElementById("stat-total").textContent = s.total;
+          document.getElementById("stat-critical").textContent = s.critical;
+          document.getElementById("stat-normal").textContent = s.normal;
+          document.getElementById("stat-depts").textContent = Object.keys(
+            s.by_dept,
+          ).length;
+
+          // By type
+          const bt = document.getElementById("by-type-chart");
+          if (!Object.keys(s.by_type).length) {
+            bt.innerHTML =
+              '<span style="color:var(--gray);font-size:13px">No data yet</span>';
+          } else {
+            bt.innerHTML = Object.entries(s.by_type)
+              .map(
+                ([k, v]) =>
+                  `<div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid var(--border)">
+          <span>${k}</span><span class="badge badge-blue">${v}</span></div>`,
+              )
+              .join("");
+          }
+          // By dept
+          const bd = document.getElementById("by-dept-chart");
+          if (!Object.keys(s.by_dept).length) {
+            bd.innerHTML =
+              '<span style="color:var(--gray);font-size:13px">No data yet</span>';
+          } else {
+            bd.innerHTML =
+              '<div class="dept-grid">' +
+              Object.entries(s.by_dept)
+                .map(
+                  ([k, v]) =>
+                    `<div class="dept-chip">${k} <strong>${v}</strong></div>`,
+                )
+                .join("") +
+              "</div>";
+          }
+
+          // Recent
+          const all = await api("/reports/all");
+          const recent = (all.jobs || []).slice(-5).reverse();
+          const tb = document.getElementById("recent-tbody");
+          if (!recent.length) {
+            tb.innerHTML =
+              '<tr><td colspan="5" class="empty-state"><div class="empty-icon">📭</div>No reports yet.</td></tr>';
+          } else {
+            tb.innerHTML = recent
+              .map(
+                (j) => `
+        <tr>
+          <td title="${j.job_id}">…${j.job_id.slice(-8)}</td>
+          <td>${j.filename}</td>
+          <td><span class="badge badge-blue">${j.report_type}</span></td>
+          <td>—</td>
+          <td>${stageBadge(j.status)}</td>
+          <td style="color:var(--gray);font-size:12px">${fmtDate(j.submitted_at)}</td>
+        </tr>`,
+              )
+              .join("");
+          }
+        } catch (e) {
+          toast("Failed to load dashboard: " + e.message, "error");
+        }
+      }
+
+      // ══════════════════════════════════════════════════════════════
+      //  Upload
+      // ══════════════════════════════════════════════════════════════
+      function onDragOver(e) {
+        e.preventDefault();
+        document.getElementById("drop-zone").classList.add("drag-over");
+      }
+      function onDragLeave(e) {
+        document.getElementById("drop-zone").classList.remove("drag-over");
+      }
+      function onDrop(e) {
+        e.preventDefault();
+        document.getElementById("drop-zone").classList.remove("drag-over");
+        const f = e.dataTransfer.files[0];
+        if (f) setFile(f);
+      }
+      function onFileSelected(e) {
+        if (e.target.files[0]) setFile(e.target.files[0]);
+      }
+      function setFile(f) {
+        selectedFile = f;
+        document.getElementById("upload-info").style.display = "block";
+        document.getElementById("selected-filename").textContent = f.name;
+        document.getElementById("selected-size").textContent =
+          (f.size / 1024).toFixed(1) + " KB";
+        document.getElementById("upload-btn").disabled = false;
+        document.getElementById("result-panel").style.display = "none";
+      }
+      function resetUpload() {
+        selectedFile = null;
+        document.getElementById("file-input").value = "";
+        document.getElementById("upload-info").style.display = "none";
+        document.getElementById("upload-btn").disabled = true;
+        document.getElementById("progress-wrap").style.display = "none";
+        document.getElementById("result-panel").style.display = "none";
+      }
+
+      async function uploadFile() {
+        if (!selectedFile) return;
+        const btn = document.getElementById("upload-btn");
+        btn.disabled = true;
+        btn.textContent = "⏳ Processing…";
+        const pw = document.getElementById("progress-wrap");
+        const pf = document.getElementById("progress-fill");
+        const pl = document.getElementById("progress-label");
+        pw.style.display = "block";
+        pf.style.width = "15%";
+        pl.textContent = "📤 Uploading file…";
+
+        const fd = new FormData();
+        fd.append("file", selectedFile);
+
+        try {
+          pf.style.width = "40%";
+          pl.textContent = "🤖 Running AI pipeline…";
+          await new Promise((r) => setTimeout(r, 300));
+          pf.style.width = "70%";
+          pl.textContent = "🔀 Routing to department…";
+
+          const data = await api("/reports/upload", {
+            method: "POST",
+            body: fd,
+          });
+          pf.style.width = "100%";
+          pl.textContent = "✅ Done!";
+          await new Promise((r) => setTimeout(r, 500));
+          pw.style.display = "none";
+          renderResult(data);
+          toast("Report processed successfully!", "success");
+        } catch (e) {
+          pw.style.display = "none";
+          toast("Error: " + e.message, "error");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "🚀 Process Report";
+        }
+      }
+
+      // ══════════════════════════════════════════════════════════════
+      //  Render Upload Result
+      // ══════════════════════════════════════════════════════════════
+      function renderResult(d) {
+        const panel = document.getElementById("result-panel");
+        const isCritical = d.routing?.is_critical;
+        panel.className = "result-panel" + (isCritical ? " critical" : "");
+        panel.style.display = "block";
+
+        document.getElementById("result-title").textContent = isCritical
+          ? "⚠️ CRITICAL — Report Processed"
+          : "✅ Report Processed Successfully";
+        const badge = document.getElementById("result-badge");
+        badge.textContent = isCritical ? "CRITICAL" : "NORMAL";
+        badge.className =
+          "badge " + (isCritical ? "badge-critical" : "badge-normal");
+
+        const ai = d.ai || {};
+        const routing = d.routing || {};
+        const labValues = ai.lab_values || [];
+        const criticalLabs = routing.critical_labs || [];
+        const criticalKws = routing.critical_keywords || [];
+        const criticalLabIds = criticalLabs.map((l) =>
+          l.analyte?.toLowerCase(),
+        );
+
+        const body = document.getElementById("result-body");
+        body.innerHTML = `
+    <!-- Col 1: Report Info -->
+    <div>
+      <div class="result-section">
+        <h4>📄 Report Info</h4>
+        <div class="kv-list">
+          ${kv("Job ID", `<span style="font-family:monospace;font-size:11px">${d.job_id}</span>`)}
+          ${kv("File", d.filename)}
+          ${kv("Category", badge2(d.category, "badge-blue"))}
+          ${kv("Type", badge2(d.report_type, "badge-blue"))}
+          ${kv("Size", ((d.size_bytes || 0) / 1024).toFixed(1) + " KB")}
+        </div>
+      </div>
+
+      <div class="result-section" style="margin-top:18px">
+        <h4>🔀 Routing</h4>
+        <div class="kv-list">
+          ${kv("Agent", routing.agent || "—")}
+          ${kv("Department", routing.department || "—")}
+          ${kv("Critical", badge2(isCritical ? "Yes" : "No", isCritical ? "badge-critical" : "badge-normal"))}
+          ${kv("Action", routing.action || "—")}
+          ${criticalKws.length ? kv("Keywords", criticalKws.map((k) => `<span class="badge badge-critical" style="margin-right:3px">${k}</span>`).join("")) : ""}
+        </div>
+      </div>
+
+      ${
+        ai.classification
+          ? `
+      <div class="result-section" style="margin-top:18px">
+        <h4>🧠 AI Classification</h4>
+        <div class="kv-list">
+          ${kv("Label", badge2(ai.classification.label, ai.classification.label === "NEGATIVE" ? "badge-amber" : "badge-normal"))}
+          ${kv("Confidence", ((ai.classification.score || 0) * 100).toFixed(1) + "%")}
+          ${kv("Pipeline", ai.pipeline || "—")}
+        </div>
+      </div>`
+          : ""
+      }
+    </div>
+
+    <!-- Col 2: Lab Values + OCR -->
+    <div>
+      ${
+        labValues.length
+          ? `
+      <div class="result-section">
+        <h4>🧪 Extracted Lab Values</h4>
+        <table class="lab-table">
+          <thead><tr><th>Analyte</th><th>Value</th><th>Unit</th><th>Flag</th></tr></thead>
+          <tbody>
+            ${labValues
+              .map((lv) => {
+                const flagged = criticalLabIds.includes(
+                  (lv.analyte || "").toLowerCase(),
+                );
+                return `<tr class="${flagged ? "flagged" : ""}">
+                <td>${lv.analyte}</td><td>${lv.value}</td><td>${lv.unit}</td>
+                <td>${flagged ? "⚠️" : "✅"}</td></tr>`;
+              })
+              .join("")}
+          </tbody>
+        </table>
+      </div>`
+          : '<div class="result-section"><h4>🧪 Lab Values</h4><span style="color:var(--gray);font-size:13px">No lab values extracted.</span></div>'
+      }
+
+      ${
+        ai.ocr_text
+          ? `
+      <div class="result-section" style="margin-top:18px">
+        <h4>📝 Extracted Text (OCR / PDF)</h4>
+        <div class="ocr-box">${escHtml(ai.ocr_text.trim())}</div>
+      </div>`
+          : ""
+      }
+
+      ${
+        d.extracted && Object.keys(d.extracted).length
+          ? `
+      <div class="result-section" style="margin-top:18px">
+        <h4>📦 Structured Extraction</h4>
+        <div class="kv-list">
+          ${Object.entries(d.extracted)
+            .map(([k, v]) => kv(k, String(v || "—")))
+            .join("")}
+        </div>
+      </div>`
+          : ""
+      }
+    </div>
+  `;
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      // ══════════════════════════════════════════════════════════════
+      //  All Reports
+      // ══════════════════════════════════════════════════════════════
+      async function loadAllReports() {
+        try {
+          const data = await api("/reports/all");
+          const jobs = (data.jobs || []).slice().reverse();
+          const tb = document.getElementById("all-reports-tbody");
+          if (!jobs.length) {
+            tb.innerHTML =
+              '<tr><td colspan="6" class="empty-state"><div class="empty-icon">📭</div>No reports yet.</td></tr>';
+            return;
+          }
+          tb.innerHTML = jobs
+            .map(
+              (j) => `
+      <tr>
+        <td style="font-family:monospace;font-size:11px" title="${j.job_id}">…${j.job_id.slice(-10)}</td>
+        <td>${j.filename}</td>
+        <td><span class="badge badge-blue">${j.category}</span></td>
+        <td><span class="badge badge-amber">${j.report_type}</span></td>
+        <td>${stageBadge(j.status)}</td>
+        <td style="color:var(--gray);font-size:12px">${fmtDate(j.submitted_at)}</td>
+      </tr>`,
+            )
+            .join("");
+        } catch (e) {
+          toast("Failed to load reports: " + e.message, "error");
+        }
+      }
+
+      // ══════════════════════════════════════════════════════════════
+      //  Flagged
+      // ══════════════════════════════════════════════════════════════
+      async function loadFlagged() {
+        try {
+          const data = await api("/reports/flagged");
+          const jobs = data.flagged_jobs || [];
+          const tb = document.getElementById("flagged-tbody");
+          if (!jobs.length) {
+            tb.innerHTML =
+              '<tr><td colspan="5" class="empty-state"><div class="empty-icon">✅</div>No critical reports!</td></tr>';
+            return;
+          }
+          tb.innerHTML = jobs
+            .map(
+              (j) => `
+      <tr>
+        <td style="font-family:monospace;font-size:11px" title="${j.job_id}">…${j.job_id.slice(-10)}</td>
+        <td>${j.filename}</td>
+        <td><span class="badge badge-blue">${j.department || "—"}</span></td>
+        <td style="color:var(--red);font-weight:600">${j.action}</td>
+        <td style="color:var(--gray);font-size:12px">${fmtDate(j.submitted_at)}</td>
+      </tr>`,
+            )
+            .join("");
+        } catch (e) {
+          toast("Failed to load flagged reports: " + e.message, "error");
+        }
+      }
+
+      // ══════════════════════════════════════════════════════════════
+      //  Job Lookup
+      // ══════════════════════════════════════════════════════════════
+      async function lookupJob() {
+        const id = document.getElementById("lookup-id").value.trim();
+        if (!id) {
+          toast("Enter a Job ID", "info");
+          return;
+        }
+        const el = document.getElementById("lookup-result");
+        el.innerHTML =
+          '<span style="color:var(--gray);font-size:13px">Looking up…</span>';
+        try {
+          const d = await api("/reports/status/" + id);
+          el.innerHTML = `
+      <div class="result-panel" style="display:block;margin-top:0">
+        <div class="result-header">
+          <h3>Job ${d.job_id.slice(-10)}…</h3>
+          <span class="badge ${d.is_critical ? "badge-critical" : "badge-normal"}">${d.is_critical ? "CRITICAL" : "NORMAL"}</span>
+        </div>
+        <div style="padding:20px">
+          <div class="kv-list">
+            ${kv("Job ID", `<span style="font-family:monospace;font-size:11px">${d.job_id}</span>`)}
+            ${kv("Status", stageBadge(d.pipeline_stage))}
+            ${kv("Category", badge2(d.category, "badge-blue"))}
+            ${kv("Type", badge2(d.report_type, "badge-amber"))}
+            ${kv("Submitted By", d.submitted_by)}
+            ${kv("Submitted At", fmtDate(d.submitted_at))}
+            ${kv("Agent", d.routing?.agent || "—")}
+            ${kv("Department", d.routing?.department || "—")}
+            ${kv("Action", d.routing?.action || "—")}
+          </div>
+        </div>
+      </div>`;
+        } catch (e) {
+          el.innerHTML = `<div style="color:var(--red);font-size:13px;padding:12px">❌ ${e.message}</div>`;
+        }
+      }
+
+      // ══════════════════════════════════════════════════════════════
+      //  Helpers
+      // ══════════════════════════════════════════════════════════════
+      function kv(k, v) {
+        return `<div class="kv-row"><span class="kv-key">${k}</span><span class="kv-val">${v}</span></div>`;
+      }
+      function badge2(txt, cls) {
+        return `<span class="badge ${cls}">${txt}</span>`;
+      }
+      function fmtDate(iso) {
+        if (!iso) return "—";
+        const d = new Date(iso);
+        return d.toLocaleDateString() + " " + d.toLocaleTimeString();
+      }
+      function stageBadge(stage) {
+        if (stage === "critical")
+          return badge2("⚠️ Critical", "badge-critical");
+        if (stage === "routed") return badge2("✅ Routed", "badge-normal");
+        return badge2(stage || "—", "badge-amber");
+      }
+      function escHtml(t) {
+        return t
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+
+      let toastTimer;
+      function toast(msg, type = "info") {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.className = `toast ${type} show`;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 3500);
+      }
+    </script>
+  </body>
+</html>

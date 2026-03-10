@@ -1,0 +1,15 @@
+# Core Framework
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+python-multipart>=0.0.9
+pydantic>=2.0.0
+python-dotenv>=1.0.0
+
+# AI/ML & NLP
+transformers>=4.36.0
+torch>=2.0.0
+
+# Document Processing
+pdfplumber>=0.10.0
+pytesseract>=0.3.10
+Pillow>=10.0.0
