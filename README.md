@@ -144,12 +144,6 @@ curl -X POST "http://localhost:8000/ingest" \
 └─────────────────────────────────────────────────────────────┘
 ```
 
-## Security & Compliance
-
-- **Encryption**: All data encrypted at rest and in transit (TLS/SSL)
-- **Authentication**: HTTP Basic Auth with secure credential storage
-- **Audit Trail**: Complete logging of all access and modifications
-- **HIPAA Ready**: Designed with healthcare compliance in mind
 
 ## Project Structure
 
@@ -163,22 +157,7 @@ MedAI/
 └── README.md
 ```
 
-## Roadmap
 
-- [ ] Multi-agent routing system
-- [ ] PostgreSQL integration
-- [ ] Redis caching layer
-- [ ] Advanced NLP entity extraction
-- [ ] Real-time dashboard updates
-- [ ] Docker containerization
-
-## Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
 ## Author
 
@@ -187,5 +166,5 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ---
 
 <div align="center">
-Made with ❤️ for Healthcare
+
 </div>
